@@ -1,0 +1,11 @@
+{
+  "name": "toolbox",
+  "private": true,
+  "scripts": {
+    "db:local": "wrangler d1 execute toolbox --local --file=schema.sql",
+    "db:live": "wrangler d1 execute toolbox --remote --file=schema.sql",
+    "dev": "wrangler pages dev",
+    "deploy": "wrangler pages deploy"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}
