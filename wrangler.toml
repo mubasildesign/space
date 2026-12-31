@@ -4,5 +4,5 @@ pages_build_output_dir = "public"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "toolbox"
-database_id = "PASTE_YOUR_DATABASE_ID"
+database_name = "space"
+database_id = "ba3c16c4-64ee-4859-a179-77b5f3007782"
