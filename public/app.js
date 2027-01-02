@@ -5,8 +5,7 @@ const col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#dfe5fb',src=u=>/^(\/api\/img\/|covers
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,mac=/Mac|iP(hone|ad)/.test(navigator.platform||navigator.userAgent),small=()=>innerWidth<=860;
 const ico=t=>`<span class="ico" style="--c:${col(t.color)}">${src(t.icon)?`<img src="${src(t.icon)}" alt="" draggable="false">`:e([...t.name][0]||'?')}</span>`;
 const verb=t=>/code/i.test(t.links?.[0]?.label||'')?'Code':'Open',go=t=>`href="${url(t.links?.[0]?.url)}" target="_blank" rel="noopener"`;
-const fresh=t=>t.added&&Date.now()-new Date(t.added)<21*864e5,by=s=>T.find(t=>t.slug==s);
-const X='<svg width="9" height="9" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="',lights=(a,b,c)=>`<div class="lights">${[[a,'Close','M2 2 8 8M8 2 2 8'],[b,'Minimise','M1.5 5H8.5'],[c,'Fill the screen','M5 1.5V8.5M1.5 5H8.5']].map(l=>l[0]?`<button data-w="${l[0]}" aria-label="${l[1]}">${X}${l[2]}"/></svg></button>`:'<i></i>').join('')}</div>`;
+const fresh=t=>!t.hideNew&&(t.newUntil?Date.now()<=new Date(t.newUntil+'T23:59:59'):t.added&&Date.now()-new Date(t.added)<21*864e5),by=s=>T.find(t=>t.slug==s);const X='<svg width="9" height="9" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="',lights=(a,b,c)=>`<div class="lights">${[[a,'Close','M2 2 8 8M8 2 2 8'],[b,'Minimise','M1.5 5H8.5'],[c,'Fill the screen','M5 1.5V8.5M1.5 5H8.5']].map(l=>l[0]?`<button data-w="${l[0]}" aria-label="${l[1]}">${X}${l[2]}"/></svg></button>`:'<i></i>').join('')}</div>`;
 document.querySelectorAll('.kk').forEach(k=>k.textContent=mac?'⌘K':'Ctrl K');document.querySelector('.kc').textContent=mac?'⌘↵':'Ctrl ↵';
 if(SITE.name)document.title=SITE.name;if(SITE.headline)$('ttl').textContent=SITE.headline;if(SITE.tagline)$('tag').textContent=SITE.tagline;
 
