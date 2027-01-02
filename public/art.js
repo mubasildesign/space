@@ -140,5 +140,318 @@ A['bulk-content-editor'] = { html: `<div class="blk"><div class="pg"><h4><q></q>
     const next = t => { i = (i + 1) % BK.length; t0 = t; from.textContent = BK[i][0]; to.textContent = BK[i][1]; Q.forEach(q => { q.textContent = BK[i][0]; q.className = ''; }); };
     return (t, p) => { if (i < 0) next(t); const H = pg.offsetHeight, d = t - t0; if (still) y = H; else if (p.on) { const r = pg.getBoundingClientRect(), b = el.getBoundingClientRect(); y += (Math.max(0, Math.min(H, b.top + (p.y + 1) / 2 * b.height - r.top)) - y) * .2; t0 = t - 4200; } else { y = H * Math.max(0, Math.min(1, (d - 700) / 3000)); if (d > 6400) { next(t); y = 0; } }
       bar.style.transform = `translateY(${y}px)`; bar.style.opacity = still || y <= 1 || y >= H - 1 ? 0 : 1; let k = 0; Q.forEach(q => { const on = y > q.offsetTop + q.offsetHeight * .5; k += on; if (on !== (q.className === 'ok')) { q.className = on ? 'ok' : ''; q.textContent = BK[i][on ? 1 : 0]; } }); n.textContent = `${k} of ${Q.length} changed`; }; } };
+// HTML editor: click a part on the page and the matching line of HTML highlights and updates live.
+const HE = [
+  { i: 0, tag: 'h1', code: '<h1>Fresh bread</h1>', text: 'Fresh bread' },
+  { i: 0, tag: 'h1', code: '<h1>Baked daily</h1>', text: 'Baked daily' },
+  { i: 1, tag: 'p', code: '<p>Warm at 7 am.</p>', text: 'Warm at 7 am.' },
+  { i: 2, tag: 'a', code: '<a>Order now</a>', text: 'Order now', btn: 1 },
+];
+A['html-editor'] = {
+  html: `<div class="hed"><div class="hc"><div class="ht"><i></i><i></i><i></i><span>index.html</span></div><div class="hl"><code>&lt;section&gt;</code><code class="ed"></code><code class="ed"></code><code class="ed"></code><code>&lt;/section&gt;</code></div></div><div class="hp"><div class="hpg"><div class="el" data-t="h1"><b></b></div><div class="el" data-t="p"><span></span></div><div class="el bt" data-t="a"><em></em></div></div></div></div>`,
+  run(el) {
+    const lines = [...el.querySelectorAll('.hl .ed')], els = [...el.querySelectorAll('.hpg .el')];
+    const h1 = els[0].firstChild, pEl = els[1].firstChild, aEl = els[2].firstChild;
+    const set = (idx, step) => {
+      const s = step === 0 ? HE[0] : step === 1 ? HE[1] : step === 2 ? HE[2] : HE[3];
+      const active = idx >= 0 ? idx : s.i;
+      const h1Text = step >= 1 ? 'Baked daily' : 'Fresh bread';
+      lines[0].textContent = ' ' + (step >= 1 ? '<h1>Baked daily</h1>' : '<h1>Fresh bread</h1>');
+      lines[1].textContent = ' <p>Warm at 7 am.</p>';
+      lines[2].textContent = ' <a>Order now</a>';
+      h1.textContent = h1Text;
+      pEl.textContent = 'Warm at 7 am.';
+      aEl.textContent = 'Order now';
+      lines.forEach((l, j) => l.classList.toggle('on', j === active));
+      els.forEach((e, j) => e.classList.toggle('on', j === active));
+      els[2].classList.toggle('hi', active === 2);
+    };
+    let lastStep = -1, lastHover = -2;
+    set(0, 1);
+    return (t, p) => {
+      const hover = p.on ? (p.y < -0.22 ? 0 : p.y > 0.28 ? 2 : 1) : -1;
+      const step = still ? 1 : Math.floor((t / 2200) % 4);
+      if (step !== lastStep || hover !== lastHover) { lastStep = step; lastHover = hover; set(hover, step); }
+    };
+  }
+};
+
+// Tiny flipbook: bouncing hand-drawn ball with faint onion-skin frame and a looping filmstrip.
+A['tiny-flipbook'] = {
+  html: `<div class="flp"><div class="fpg"><canvas></canvas><span class="fon">Onion</span></div><div class="ftl">${[0,1,2,3,4,5,6,7].map(i => `<i>${i+1}</i>`).join('')}</div></div>`,
+  run(el) {
+    const c = el.querySelector('canvas'), g = c.getContext('2d'), cells = [...el.querySelectorAll('.ftl i')];
+    const F = [
+      { x: 0.24, y: 0.28, sx: 1, sy: 1 },
+      { x: 0.34, y: 0.42, sx: 0.94, sy: 1.08 },
+      { x: 0.43, y: 0.68, sx: 0.86, sy: 1.18 },
+      { x: 0.50, y: 0.82, sx: 1.28, sy: 0.72 },
+      { x: 0.58, y: 0.64, sx: 0.88, sy: 1.16 },
+      { x: 0.68, y: 0.38, sx: 0.96, sy: 1.05 },
+      { x: 0.77, y: 0.26, sx: 1, sy: 1 },
+      { x: 0.50, y: 0.36, sx: 1, sy: 1 }
+    ];
+    const drawBall = (w, h, f, alpha, col) => {
+      g.save();
+      g.globalAlpha = alpha;
+      g.translate(w * f.x, h * f.y);
+      g.scale(f.sx, f.sy);
+      const r = Math.min(w, h) * 0.14;
+      g.beginPath();
+      for (let a = 0; a <= 24; a++) {
+        const ang = (a / 24) * Math.PI * 2;
+        const wob = 1 + Math.sin(ang * 3 + f.x * 9) * 0.045;
+        const px = Math.cos(ang) * r * wob, py = Math.sin(ang) * r * wob;
+        a ? g.lineTo(px, py) : g.moveTo(px, py);
+      }
+      g.closePath();
+      g.strokeStyle = col;
+      g.lineWidth = Math.max(2, r * 0.22);
+      g.lineJoin = 'round';
+      g.stroke();
+      if (alpha > 0.5) { g.fillStyle = col; g.globalAlpha = alpha * 0.18; g.fill(); }
+      g.restore();
+    };
+    let last = -1;
+    return (t, p) => {
+      const idx = still ? 3 : p.on ? Math.max(0, Math.min(7, Math.floor(((p.x + 1) / 2) * 8))) : Math.floor((t / 135) % 8);
+      const [w, h] = fit(c);
+      if (idx === last && c.dataset.w === String(w)) return;
+      last = idx; c.dataset.w = String(w);
+      g.clearRect(0, 0, w, h);
+      // subtle paper ground line
+      g.strokeStyle = '#1c1c2222'; g.lineWidth = Math.max(1.5, h * 0.012);
+      g.beginPath(); g.moveTo(w * 0.1, h * 0.89); g.lineTo(w * 0.9, h * 0.89); g.stroke();
+      // dotted arc trail
+      g.fillStyle = '#d9480f40';
+      for (let i = 0; i < idx; i++) { g.beginPath(); g.arc(w * F[i].x, h * F[i].y, Math.max(2, h * 0.016), 0, Math.PI * 2); g.fill(); }
+      // onion skin (previous frame)
+      const prev = F[(idx + 7) % 8];
+      drawBall(w, h, prev, 0.26, '#2746b8');
+      // current frame
+      drawBall(w, h, F[idx], 1, '#d9480f');
+      // small impact lines on bounce frame
+      if (idx === 3) {
+        g.strokeStyle = '#d9480f'; g.lineWidth = Math.max(1.5, h * 0.015); g.lineCap = 'round';
+        [[0.34,0.84,0.28,0.78],[0.66,0.84,0.72,0.78]].forEach(([a,b,d,e]) => { g.beginPath(); g.moveTo(w*a,h*b); g.lineTo(w*d,h*e); g.stroke(); });
+      }
+      cells.forEach((n, i) => n.classList.toggle('on', i === idx));
+    };
+  }
+};
+
+// Stamp maker: perforated postage stamp cycling through Photo, Engraved, Two inks and Faded styles.
+const SM = [
+  ['Photo', 's-pho', 'KODAIKANAL', '₹5'],
+  ['Engraved', 's-eng', 'TRICHY', '₹10'],
+  ['Two inks', 's-two', 'GOA', '₹5'],
+  ['Faded', 's-fad', 'MUNNAR', '₹2'],
+];
+A['stamp-maker'] = {
+  html: `<div class="smk"><div class="env"><div class="pmk"><span>AIR</span><span>MAIL</span></div><div class="smp s-pho"><div class="sin"><svg viewBox="0 0 120 140"><rect width="120" height="140" class="sky"/><circle cx="82" cy="40" r="18" class="sun"/><path d="M0 98L34 62L62 88L92 52L120 84V140H0Z" class="mt1"/><path d="M0 112L28 88L58 106L90 80L120 100V140H0Z" class="mt2"/><path d="M0 14H120M0 24H120M0 34H120M0 44H120M0 54H120M0 64H120M0 74H120M0 84H120" class="lin"/></svg><div class="slb"><b data-p></b><em data-v></em></div></div></div></div><span class="spil" data-s></span></div>`,
+  run(el) {
+    const card = el.querySelector('.smp'), place = el.querySelector('[data-p]'), val = el.querySelector('[data-v]'), pill = el.querySelector('[data-s]'), env = el.querySelector('.env');
+    let last = -1, rx = 0, ry = 0;
+    const set = i => { const [name, cls, p, v] = SM[i]; card.className = 'smp ' + cls; place.textContent = p; val.textContent = v; pill.textContent = name; };
+    set(0);
+    return (t, p) => {
+      const idx = still ? 0 : Math.floor((t / 2400) % SM.length);
+      if (idx !== last) { last = idx; set(idx); }
+      const tx = p.on ? p.y * -7 : Math.sin(t / 2600) * 2 * (still ? 0 : 1);
+      const ty = p.on ? p.x * 9 : Math.cos(t / 3100) * 3 * (still ? 0 : 1);
+      rx += (tx - rx) * 0.1; ry += (ty - ry) * 0.1;
+      env.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+    };
+  }
+};
+
+// Rubber stamp: uneven, tilted ink impressions stamped onto paper with deterministic grain cutouts.
+A['rubber-stamp'] = {
+  html: `<div class="rst"><canvas></canvas><div class="rhd"><i></i><b></b></div></div>`,
+  run(el) {
+    const c = el.querySelector('canvas'), g = c.getContext('2d'), head = el.querySelector('.rhd');
+    const WORDS = [
+      ['HANDMADE', 'WITH CARE', '#c92a2a', 'round'],
+      ['APPROVED', 'FINAL COPY', '#1d4ed8', 'box'],
+      ['FRAGILE', 'HANDLE SOFT', '#18181b', 'box'],
+      ['நன்றி', 'TRICHY', '#7a1740', 'oval'],
+    ];
+    let stamps = [], last = -9999, count = 0;
+    const renderAll = (w, h) => {
+      g.clearRect(0, 0, w, h);
+      const sz = Math.min(w, h) * 0.27;
+      for (const s of stamps) {
+        const [word, sub, col, shape] = WORDS[s.k];
+        const px = w * s.x, py = h * s.y;
+        const off = document.createElement('canvas'); off.width = Math.ceil(sz * 2.8); off.height = Math.ceil(sz * 2.4);
+        const o = off.getContext('2d'), cx = off.width / 2, cy = off.height / 2;
+        o.strokeStyle = col; o.fillStyle = col; o.globalAlpha = 0.88;
+        o.lineWidth = Math.max(2, sz * 0.085);
+        if (shape === 'round') {
+          o.beginPath(); o.arc(cx, cy, sz * 0.86, 0, Math.PI * 2); o.stroke();
+          o.lineWidth = Math.max(1, sz * 0.032);
+          o.beginPath(); o.arc(cx, cy, sz * 0.72, 0, Math.PI * 2); o.stroke();
+        } else if (shape === 'oval') {
+          o.beginPath(); o.ellipse(cx, cy, sz * 1.02, sz * 0.64, 0, 0, Math.PI * 2); o.stroke();
+          o.lineWidth = Math.max(1, sz * 0.03);
+          o.beginPath(); o.ellipse(cx, cy, sz * 0.88, sz * 0.52, 0, 0, Math.PI * 2); o.stroke();
+        } else {
+          o.strokeRect(cx - sz * 1.08, cy - sz * 0.44, sz * 2.16, sz * 0.88);
+          o.lineWidth = Math.max(1, sz * 0.03);
+          o.strokeRect(cx - sz * 0.98, cy - sz * 0.35, sz * 1.96, sz * 0.70);
+        }
+        o.textAlign = 'center'; o.textBaseline = 'middle';
+        o.font = `700 ${Math.round(sz * (shape === 'round' ? 0.25 : 0.3))}px ${word === 'நன்றி' ? 'Anek, sans-serif' : 'Uncut, Arial, sans-serif'}`;
+        o.fillText(word, cx, cy - sz * 0.04);
+        o.font = `600 ${Math.round(sz * 0.14)}px DM, Arial, sans-serif`;
+        o.fillText(sub, cx, cy + sz * 0.23);
+        // knock out deterministic grain specks so every press looks worn
+        o.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < 120; i++) {
+          const s1 = Math.sin(s.seed * 91.3 + i * 213.7) * 43758.5453;
+          const s2 = Math.sin(s.seed * 47.9 + i * 179.1) * 43758.5453;
+          const rx = (s1 - Math.floor(s1)) * off.width, ry = (s2 - Math.floor(s2)) * off.height;
+          o.globalAlpha = 0.25 + (i % 4) * 0.16;
+          o.fillRect(rx, ry, Math.max(1, sz * 0.032), Math.max(1, sz * 0.028));
+        }
+        g.save(); g.translate(px, py); g.rotate(s.r);
+        g.globalAlpha = s.a;
+        g.drawImage(off, -cx, -cy);
+        g.restore();
+      }
+    };
+    const pushStamp = (t, nx, ny) => {
+      const spots = [[0.30, 0.38, -0.18], [0.69, 0.35, 0.14], [0.50, 0.66, -0.07]];
+      const [bx, by, br] = spots[count % spots.length];
+      stamps.push({ k: count % WORDS.length, x: nx ?? bx, y: ny ?? by, r: br + ((count % 3) - 1) * 0.05, seed: count + 1, a: 1 });
+      if (stamps.length > 3) stamps.shift();
+      stamps.forEach((s, i) => s.a = i === stamps.length - 1 ? 1 : i === stamps.length - 2 ? 0.72 : 0.45);
+      count++; last = t;
+    };
+    el.addEventListener('pointerdown', e => {
+      const r = el.getBoundingClientRect();
+      pushStamp(performance.now(), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      const [w, h] = fit(c); renderAll(w, h);
+    });
+    let sized = '';
+    pushStamp(0); pushStamp(0);
+    return (t, p) => {
+      const [w, h] = fit(c);
+      let dirty = sized !== `${w}x${h}`;
+      sized = `${w}x${h}`;
+      if (!still && t - last > 2100) { pushStamp(t); dirty = true; }
+      if (dirty) renderAll(w, h);
+      const d = t - last;
+      const press = !still && d < 320 ? Math.sin((d / 320) * Math.PI) : 0;
+      const s = stamps[stamps.length - 1];
+      const hx = p.on ? (p.x + 1) * 50 : s.x * 100;
+      const hy = p.on ? (p.y + 1) * 50 : s.y * 100;
+      head.style.left = `${hx}%`; head.style.top = `${hy}%`;
+      head.style.opacity = p.on || press > 0.05 ? 1 : 0;
+      head.style.transform = `translate(-50%,-100%) scale(${1 - press * 0.14}) translateY(${press * 14}px)`;
+    };
+  }
+};
+
+// Reference board: one picture broken down into Colours, Layout, Light and Texture.
+const RB_SW = [['#e05a3a', 38], ['#f4b942', 26], ['#1d3557', 22], ['#f5eee1', 14]];
+A['reference-board'] = {
+  html: `<div class="rfb"><div class="rmain"><svg viewBox="0 0 120 150"><rect width="120" height="150" fill="#f5eee1"/><circle cx="76" cy="54" r="28" fill="#e05a3a"/><path d="M0 98Q40 62 78 96T120 88V150H0Z" fill="#1d3557"/><path d="M0 116Q36 100 68 120T120 112V150H0Z" fill="#f4b942"/></svg><div class="rgrid"><i></i><i></i><b></b><b></b></div></div><div class="rparts"><div class="rp c"><small>Colours</small><div class="rsw">${RB_SW.map(([c,w])=>`<i style="background:${c};flex:${w}"></i>`).join('')}</div></div><div class="rp l"><small>Layout</small><div class="rly"><i></i><i></i><b></b></div></div><div class="rp v"><small>Light</small><div class="rlt"><i></i><i></i><i></i><i></i></div></div><div class="rp t"><small>Texture</small><div class="rtx"></div></div></div></div>`,
+  run(el) {
+    const parts = [...el.querySelectorAll('.rp')], grid = el.querySelector('.rgrid');
+    let last = -1;
+    return (t, p) => {
+      const idx = p.on ? Math.max(0, Math.min(3, Math.floor(((p.y + 1) / 2) * 4))) : still ? 0 : Math.floor((t / 2200) % 4);
+      if (idx !== last) {
+        last = idx;
+        parts.forEach((n, i) => n.classList.toggle('on', i === idx));
+        grid.classList.toggle('on', idx === 1);
+      }
+    };
+  }
+};
+
+// Print sheet: A4 sheet filling up with cards or stickers, showing bleed and cut marks.
+A['print-sheet'] = {
+  html: `<div class="psh"><div class="a4"><div class="cm">${'<i></i>'.repeat(8)}</div><div class="pgd">${'<div class="crd"><i></i><span></span></div>'.repeat(8)}</div></div><span class="psb"></span></div>`,
+  run(el) {
+    const sheet = el.querySelector('.a4'), grid = el.querySelector('.pgd'), cards = [...grid.children], badge = el.querySelector('.psb');
+    let last = '';
+    return (t, p) => {
+      const sticker = p.on ? p.x > 0 : !still && Math.floor(t / 4600) % 2 === 1;
+      const shown = still ? 8 : Math.min(8, 1 + Math.floor(((t % 4600) / 240)));
+      const key = `${sticker}-${shown}`;
+      if (key === last) return;
+      last = key;
+      sheet.classList.toggle('stk', sticker);
+      cards.forEach((c, i) => c.classList.toggle('on', i < shown));
+      badge.textContent = sticker ? `A4 · ${shown} ${shown === 1 ? 'sticker' : 'stickers'} · 300 dpi` : `A4 · ${shown} ${shown === 1 ? 'card' : 'cards'} · Cut marks`;
+    };
+  }
+};
+
+// Image convertor (exact slug): before/after wipe slider shrinking PNG to WebP.
+A['image-convertor'] = {
+  html: `<div class="imv"><div class="fr"><svg class="bf" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice"><rect width="240" height="160" fill="#7fc1f2"/><circle cx="176" cy="48" r="24" fill="#ffe066"/><path d="M0 108L58 58L114 98L168 50L240 96V160H0Z" fill="#2e6f73"/><path d="M0 124L44 96L104 128L166 94L240 122V160H0Z" fill="#17464b"/><path d="M0 138Q60 128 120 140T240 136V160H0Z" fill="#0b282c"/></svg><div class="af"><svg viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice"><rect width="240" height="160" fill="#7cbce9"/><circle cx="176" cy="48" r="24" fill="#ffd84d"/><path d="M0 108L58 58L114 98L168 50L240 96V160H0Z" fill="#2a686c"/><path d="M0 124L44 96L104 128L166 94L240 122V160H0Z" fill="#154045"/><path d="M0 138Q60 128 120 140T240 136V160H0Z" fill="#092428"/></svg></div><span class="lb l">PNG · 2.4 MB</span><span class="lb r">WebP · 148 KB <b>−94%</b></span><div class="hd"><i></i></div></div></div>`,
+  run(el) {
+    const af = el.querySelector('.af'), hd = el.querySelector('.hd');
+    let cur = 50;
+    return (t, p) => {
+      const target = still ? 50 : p.on ? Math.max(8, Math.min(92, (p.x + 1) * 50)) : 50 + Math.sin(t / 1500) * 26;
+      cur += (target - cur) * 0.14;
+      af.style.clipPath = `inset(0 0 0 ${cur}%)`;
+      hd.style.left = `${cur}%`;
+    };
+  }
+};
+
+// Dashboard builder: interactive KPIs and bar chart updating when a filter pill toggles.
+const DB = [
+  ['All', '₹12.4L', '34%', [46, 68, 54, 86, 72, 94]],
+  ['North', '₹7.1L', '39%', [38, 62, 48, 92, 60, 76]],
+  ['South', '₹5.3L', '29%', [64, 44, 72, 58, 88, 66]],
+];
+A['dashboard-builder'] = {
+  html: `<div class="dbd"><div class="dc"><div class="dtop"><div class="dpil">${DB.map(x => `<span>${x[0]}</span>`).join('')}</div><small>Live sheet</small></div><div class="dkpi"><div><small>Revenue</small><b data-a></b></div><div><small>Win rate</small><b data-b></b></div></div><div class="dbars">${[0,1,2,3,4,5].map(()=>'<i></i>').join('')}</div></div></div>`,
+  run(el) {
+    const pills = [...el.querySelectorAll('.dpil span')], bars = [...el.querySelectorAll('.dbars i')];
+    const ka = el.querySelector('[data-a]'), kb = el.querySelector('[data-b]');
+    let last = -1;
+    const set = i => {
+      const [, rev, win, arr] = DB[i];
+      pills.forEach((n, j) => n.classList.toggle('on', j === i));
+      ka.textContent = rev; kb.textContent = win;
+      bars.forEach((b, j) => { b.style.height = arr[j] + '%'; b.classList.toggle('hi', arr[j] === Math.max(...arr)); });
+    };
+    set(0);
+    return (t, p) => {
+      const idx = p.on ? Math.max(0, Math.min(2, Math.floor(((p.x + 1) / 2) * 3))) : still ? 0 : Math.floor((t / 2700) % 3);
+      if (idx !== last) { last = idx; set(idx); }
+    };
+  }
+};
+
+// Kiln: calm designer studio board where a work piece glides from Explore → Design → Shipped.
+A.kiln = {
+  html: `<div class="kln"><div><h4>Explore</h4><div class="kc mv"><i style="--sw:#d4532b"></i><strong>Brand mark v3</strong><small>2 options</small></div><div class="kc"><i style="--sw:#4c6ef5"></i><strong>Poster grid</strong><small>Brief ready</small></div></div><div><h4>Design</h4><div class="kc nw"><i style="--sw:#d4532b"></i><strong>Brand mark v3</strong><small class="st-b">In review</small></div><div class="kc"><i style="--sw:#2b8a3e"></i><strong>Box dieline</strong><small>Packaging</small></div></div><div><h4>Shipped</h4><div class="kc"><i style="--sw:#f08c00"></i><strong>Type sheet</strong><small>Final PDF</small></div><div class="kc"><i style="--sw:#18181b"></i><strong>Icon pack</strong><small>48 glyphs</small></div></div></div>`
+};
+
+// Somewhere: Finder-style file thumbnails resting in a section on a canvas with rulers and guides.
+A.somewhere = {
+  html: `<div class="smw"><div class="rl t"></div><div class="rl l"></div><div class="gd v"></div><div class="gd h"></div><div class="sec"><span class="sttl">Client deck</span><div class="fls"><div class="fi"><div class="th im"><i></i></div><small>hero.png</small></div><div class="fi"><div class="th pd"><i></i><i></i><i></i></div><small>brief.pdf</small></div><div class="fi"><div class="th fd"></div><small>Assets</small></div></div></div></div>`,
+  run(el) {
+    const sec = el.querySelector('.sec'), gv = el.querySelector('.gd.v'), gh = el.querySelector('.gd.h');
+    let gx = 0, gy = 0;
+    return (t, p) => {
+      const tx = p.on ? p.x * 10 : still ? 0 : Math.sin(t / 3200) * 5;
+      const ty = p.on ? p.y * 7 : still ? 0 : Math.cos(t / 3900) * 3.5;
+      gx += (tx - gx) * 0.08; gy += (ty - gy) * 0.08;
+      sec.style.transform = `translate(${gx}px, ${gy}px)`;
+      gv.style.left = `${p.on ? Math.max(12, Math.min(88, (p.x + 1) * 50)) : 28}%`;
+      gh.style.top = `${p.on ? Math.max(16, Math.min(86, (p.y + 1) * 50)) : 26}%`;
+    };
+  }
+};
+
 return A;
 })();
