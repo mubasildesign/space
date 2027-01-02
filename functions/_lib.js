@@ -35,11 +35,12 @@ export async function getSite(env) {
 }
 export function clean(t) {
   const slug = str(t.slug || t.name, 60).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const stage = ['live', 'experiment', 'in-progress'].includes(t.stage) ? t.stage : '';
   const out = {
     name: str(t.name, 60), type: str(t.type, 40), folders: lines(t.folders, 12, 40), cat: lines(t.folders, 1, 40)[0] || str(t.cat, 40) || 'Tools', line: str(t.line, 160), about: str(t.about, 800),
     color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#dfe5fb',
     points: lines(t.points, 8, 140), tags: lines(t.tags, 8, 30),
-    cover: file(t.cover), icon: file(t.icon), dock: !!t.dock, run: !!t.run, feat: !!t.feat, hideNew: !!t.hideNew, newUntil: /^\d{4}-\d\d-\d\d$/.test(t.newUntil) ? t.newUntil : '', added: /^\d{4}-\d\d-\d\d$/.test(t.added) ? t.added : '',    links: (Array.isArray(t.links) ? t.links : []).map(l => ({ label: str(l.label, 40), url: str(l.url, 500) })).filter(l => l.label && /^https?:\/\//i.test(l.url)).slice(0, 8),
+    cover: file(t.cover), icon: file(t.icon), dock: !!t.dock, run: !!t.run, feat: !!t.feat, stage, showStage: t.showStage !== false, hideNew: !!t.hideNew, newUntil: /^\d{4}-\d\d-\d\d$/.test(t.newUntil) ? t.newUntil : '', added: /^\d{4}-\d\d-\d\d$/.test(t.added) ? t.added : '', links: (Array.isArray(t.links) ? t.links : []).map(l => ({ label: str(l.label, 40), url: str(l.url, 500) })).filter(l => l.label && /^https?:\/\//i.test(l.url)).slice(0, 8),
   };
   const error = !out.name ? 'Add a name.' : !slug ? 'Use some English letters or numbers in the page link.' : !out.line ? 'Add the one line that says what it does.' : '';
   return { slug, data: out, status: t.status === 'live' ? 'live' : 'draft', error };
