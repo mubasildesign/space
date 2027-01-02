@@ -533,5 +533,36 @@ A.somewhere = {
   }
 };
 
+// Carousel builder (Carousel Studio): swipeable social slide deck styled from the app's own Signal, Butter and Ultra palettes.
+A['carousel-builder'] = {
+  html: `<div class="crb"><div class="ctrk"><article class="csl s1"><div class="ctop"><span>01</span><i></i></div><b>Good design is editing.</b><div class="cbot"><small>Swipe →</small></div></article><article class="csl s2"><div class="ctop"><span>02</span><i></i></div><em>3×</em><small>Clearer decks get saved more.</small><u aria-hidden="true"></u></article><article class="csl s3"><div class="ctop"><span>03</span><i></i></div><b>Ready to share.</b><span class="ccta">Export PDF</span></article></div><div class="cnav">${[0,1,2].map(i=>`<i data-s="${i}"></i>`).join('')}</div></div>`,
+  run(el) {
+    const slides = [...el.querySelectorAll('.csl')], dots = [...el.querySelectorAll('.cnav i')];
+    let cur = 0, pos = 0;
+    const paint = active => {
+      slides.forEach((s, i) => {
+        const d = i - pos;
+        const abs = Math.abs(d);
+        const x = d * 108;
+        const sc = Math.max(0.84, 1 - abs * 0.11);
+        const rot = d * 3.5;
+        s.style.transform = `translate(-50%,-50%) translateX(${x}%) scale(${sc}) rotate(${rot}deg)`;
+        s.style.opacity = abs > 1.6 ? 0 : Math.max(0.45, 1 - abs * 0.35);
+        s.style.zIndex = 3 - Math.round(abs);
+        s.classList.toggle('on', i === active);
+      });
+      dots.forEach((n, i) => n.classList.toggle('on', i === active));
+    };
+    paint(0);
+    return (t, p) => {
+      const target = still ? 0 : p.on ? Math.max(0, Math.min(2, Math.floor(((p.x + 1) / 2) * 3))) : Math.floor((t / 2300) % 3);
+      cur = target;
+      pos += (cur - pos) * (still ? 1 : 0.11);
+      paint(cur);
+    };
+  }
+};
+A['carousel-studio'] = A['carousel-builder'];
+
 return A;
 })();
