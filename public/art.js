@@ -453,9 +453,9 @@ A.kiln = {
 
 // Somewhere: spatial file board — a cursor drags a loose photo into a section with snapping ruler guides and a quick Find pulse.
 A.somewhere = {
-  html: `<div class="smw"><div class="rl t"><span>0</span><span>120</span><span>240</span><span>360</span></div><div class="rl l"><span>0</span><span>80</span><span>160</span></div><div class="gd v"></div><div class="gd h"></div><div class="sec"><span class="sttl">Client deck</span><div class="fls"><div class="fi slot"><div class="th ph"></div><small>hero.jpg</small></div><div class="fi"><div class="th pd"><i></i><i></i><i></i></div><small>brief.pdf</small></div><div class="fi"><div class="th fd"></div><small>Assets</small></div></div></div><div class="drg"><div class="th im"><i></i><b></b></div><small>hero.jpg</small></div><div class="fnd"><span>⌘F</span> <b>hero</b></div><span class="crd">x 296 · y 58</span><svg class="cur" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 3l14 10.5-6.2.8L9.6 20 5 3z" fill="#18181b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>`,
+  html: `<div class="smw"><div class="rl t"><span>0</span><span>120</span><span>240</span><span>360</span></div><div class="rl l"><span>0</span><span>80</span><span>160</span></div><div class="gd v"></div><div class="gd h"></div><div class="sw-sec"><span class="sttl">Client deck</span><div class="fls"><div class="fi sw-slot"><div class="th ph"></div><small>hero.jpg</small></div><div class="fi"><div class="th pd"><i></i><i></i><i></i></div><small>brief.pdf</small></div><div class="fi"><div class="th fd"></div><small>Assets</small></div></div></div><div class="drg"><div class="th im"><i></i><b></b></div><small>hero.jpg</small></div><div class="fnd"><span>⌘F</span> <b>hero</b></div><span class="crd">x 296 · y 58</span><svg class="cur" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 3l14 10.5-6.2.8L9.6 20 5 3z" fill="#18181b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>`,
   run(el) {
-    const sec = el.querySelector('.sec'), slot = el.querySelector('.slot'), drg = el.querySelector('.drg');
+    const sec = el.querySelector('.sw-sec'), slot = el.querySelector('.sw-slot'), drg = el.querySelector('.drg');
     const gv = el.querySelector('.gd.v'), gh = el.querySelector('.gd.h'), cur = el.querySelector('.cur');
     const crd = el.querySelector('.crd'), fnd = el.querySelector('.fnd');
     const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -463,16 +463,25 @@ A.somewhere = {
     return (t, p) => {
       const rw = el.offsetWidth || 360, rh = el.offsetHeight || 240;
       const er = el.getBoundingClientRect(), ph = slot.querySelector('.th.ph'), sr = ph.getBoundingClientRect();
+      const secR = sec.getBoundingClientRect();
       // Target position = exact center + size of the thumbnail slot inside Client deck
       const tx = sr.width ? ((sr.left - er.left + sr.width * 0.5) / rw) * 100 : 28;
-      const ty = sr.height ? ((sr.top - er.top + sr.height * 0.5) / rh) * 100 : 58;
-      if (sr.width) drg.style.width = `${sr.width}px`;
-      // Starting position = loose file parked upper-right on the board
-      const sx = 82, sy = 28;
-      let cx, cy, lift = 0, showCur = 1, activeSec = 0, findOn = 0, inSlot = 0;
+      const ty = sr.height ? ((sr.top - er.top + sr.height * 0.5) / rh) * 100 : 66;
+      const slotW = sr.width || 68;
+      const looseScale = 0.78;
+      drg.style.width = `${slotW}px`;
+      // Starting position = loose file centered cleanly between top ruler (15px) and Client deck top edge
+      const looseVisualH = slotW * looseScale * 0.75 + 19; // thumbnail + pill label
+      const secTopPx = secR.height ? (secR.top - er.top) : rh * 0.48;
+      const bandTop = 15 + 8;
+      const bandBot = Math.max(bandTop + looseVisualH, secTopPx - 12);
+      const centerPx = (bandTop + bandBot - 19) * 0.5;
+      const sx = 76;
+      const sy = (centerPx / rh) * 100;
+      let cx, cy, sc = 1, lift = 0, showCur = 1, activeSec = 0, findOn = 0, inSlot = 0;
 
       if (still) {
-        cx = tx; cy = ty; showCur = 0; inSlot = 1;
+        cx = tx; cy = ty; sc = 1; showCur = 0; inSlot = 1;
       } else if (p.on) {
         const px = Math.max(12, Math.min(90, (p.x + 1) * 50));
         const py = Math.max(16, Math.min(88, (p.y + 1) * 50));
@@ -490,35 +499,37 @@ A.somewhere = {
         if (phase < 0.16) {
           // Cursor approaches loose hero.jpg
           const k = ease(phase / 0.16);
-          cx = sx; cy = sy;
-          cur.style.left = `${lerp(92, sx + 2, k)}%`;
-          cur.style.top = `${lerp(18, sy + 5, k)}%`;
+          cx = sx; cy = sy; sc = looseScale;
+          cur.style.left = `${lerp(90, sx + 2.5, k)}%`;
+          cur.style.top = `${lerp(12, sy + 5, k)}%`;
         } else if (phase < 0.46) {
           // Grab and drag smoothly into Client deck
           const k = ease((phase - 0.16) / 0.30);
           cx = lerp(sx, tx, k);
-          cy = lerp(sy, ty, k) - Math.sin(k * Math.PI) * 6;
+          cy = lerp(sy, ty, k) - Math.sin(k * Math.PI) * 5;
+          sc = lerp(looseScale, 1.0, k) + Math.sin(k * Math.PI) * 0.06;
           lift = 1; activeSec = k > 0.45 ? 1 : 0;
-          cur.style.left = `${cx + 2}%`;
+          cur.style.left = `${cx + 2.5}%`;
           cur.style.top = `${cy + 5}%`;
         } else if (phase < 0.62) {
           // Dropped & settled cleanly into slot
-          cx = tx; cy = ty; inSlot = 1; showCur = 0;
+          cx = tx; cy = ty; sc = 1; inSlot = 1; showCur = 0;
         } else if (phase < 0.86) {
           // Quick ⌘F Find pulse locating hero.jpg on the board
-          cx = tx; cy = ty; inSlot = 1; showCur = 0; findOn = 1;
+          cx = tx; cy = ty; sc = 1; inSlot = 1; showCur = 0; findOn = 1;
         } else {
           // Gently reset back to loose spot for next loop
           const k = ease((phase - 0.86) / 0.14);
           cx = lerp(tx, sx, k);
           cy = lerp(ty, sy, k);
+          sc = lerp(1.0, looseScale, k);
           showCur = 0;
         }
       }
 
       drg.style.left = `${cx}%`;
       drg.style.top = `${cy}%`;
-      drg.style.transform = `translate(-50%,-50%) scale(${lift ? 1.09 : 1}) rotate(${lift ? -3 : 0}deg)`;
+      drg.style.transform = `translate(-50%,-50%) scale(${sc.toFixed(3)}) rotate(${lift ? -3 : 0}deg)`;
       drg.classList.toggle('lift', !!lift);
       drg.classList.toggle('found', !!findOn);
       drg.classList.toggle('in', !!inSlot);
