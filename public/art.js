@@ -240,7 +240,13 @@ A['tiny-flipbook'] = {
   }
 };
 
-// Stamp maker: perforated postage stamp cycling through Photo, Engraved, Two inks and Faded styles.
+// Stamp maker: scalloped postage stamp with distinct travel scenes cycling through Photo, Engraved, Two inks and Faded styles.
+const SM_SCENES = [
+  `<rect width="112" height="122" fill="#8fd3fe"/><circle cx="78" cy="34" r="16" fill="#ffd95a"/><path d="M10 42h24a6 6 0 0 0 0-12 9 9 0 0 0-17-2 6 6 0 0 0-7 14z" fill="#fff" opacity=".88"/><path d="M0 78l28-28 24 22 30-30 30 28v52H0z" fill="#2f7a62"/><path d="M0 92l22-16 26 18 32-24 32 18v34H0z" fill="#184d3d"/><path d="M16 102l4-14 4 14zM26 104l5-18 5 18zM92 100l4-13 4 13z" fill="#0e3127"/>`,
+  `<rect width="112" height="122" fill="#f0ead8"/><circle cx="28" cy="32" r="13" fill="#d9ceb2"/><path d="M0 86q26-34 52-40 22-5 36 16l24 22v38H0z" fill="#6d685c"/><path d="M46 46v-16h12v16M49 30v-8h6v8M51 22v-5h2v5" fill="#2c2924"/><path d="M0 98q32-10 56 0t56-4v28H0z" fill="#2c2924"/><g stroke="#2c2924" stroke-opacity=".2" stroke-width="1">${[10,18,26,34,42,50,58,66,74].map(y=>`<path d="M0 ${y}h112"/>`).join('')}</g>`,
+  `<rect width="112" height="122" fill="#ffdfd2"/><circle cx="32" cy="40" r="17" fill="#e85d3f"/><path d="M0 88q14-6 28 0t28 0 28 0 28 0v34H0z" fill="#1c409c"/><path d="M0 100q14-5 28 0t28 0 28 0 28 0v22H0z" fill="#112866"/><path d="M72 88l4-38h10l4 38z" fill="#fff"/><path d="M73.5 72h13v8h-13zM74.8 56h10.4v7h-10.4z" fill="#e85d3f"/><path d="M72 50h18v-5l-9-7-9 7z" fill="#112866"/><path d="M16 26q5-5 10 0q5-5 10 0" fill="none" stroke="#1c409c" stroke-width="2" stroke-linecap="round"/>`,
+  `<rect width="112" height="122" fill="#ebe5d5"/><circle cx="80" cy="36" r="15" fill="#eab38c"/><path d="M0 72q30-22 62-8t50-4v62H0z" fill="#89a894"/><path d="M0 86q28-14 58-2t54-6v44H0z" fill="#638472"/><path d="M0 100q34-12 66 0t46-6v28H0z" fill="#446254"/><g fill="none" stroke="#e9e4d4" stroke-opacity=".35" stroke-width="1.3"><path d="M6 88q26-10 52 0"/><path d="M18 98q28-8 56 2"/><path d="M44 108q26-6 58-2"/></g>`,
+];
 const SM = [
   ['Photo', 's-pho', 'KODAIKANAL', '₹5'],
   ['Engraved', 's-eng', 'TRICHY', '₹10'],
@@ -248,17 +254,26 @@ const SM = [
   ['Faded', 's-fad', 'MUNNAR', '₹2'],
 ];
 A['stamp-maker'] = {
-  html: `<div class="smk"><div class="env"><div class="pmk"><span>AIR</span><span>MAIL</span></div><div class="smp s-pho"><div class="sin"><svg viewBox="0 0 120 140"><rect width="120" height="140" class="sky"/><circle cx="82" cy="40" r="18" class="sun"/><path d="M0 98L34 62L62 88L92 52L120 84V140H0Z" class="mt1"/><path d="M0 112L28 88L58 106L90 80L120 100V140H0Z" class="mt2"/><path d="M0 14H120M0 24H120M0 34H120M0 44H120M0 54H120M0 64H120M0 74H120M0 84H120" class="lin"/></svg><div class="slb"><b data-p></b><em data-v></em></div></div></div></div><span class="spil" data-s></span></div>`,
+  html: `<div class="smk"><div class="env"><div class="pmk"><div class="pcr"><b>AIR</b><span>MAIL</span></div><svg class="pwy" viewBox="0 0 60 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8q7-5 14 0t14 0 14 0 14 0"/><path d="M2 16q7-5 14 0t14 0 14 0 14 0"/><path d="M2 24q7-5 14 0t14 0 14 0 14 0"/></svg></div><div class="smp s-pho"><svg class="perf" viewBox="0 0 136 168" aria-hidden="true"><defs><mask id="stperf"><rect width="136" height="168" fill="#fff"/>${[10,24,38,52,66,80,94,108,122].map(x=>`<circle cx="${x}" cy="0" r="4.5" fill="#000"/><circle cx="${x}" cy="168" r="4.5" fill="#000"/>`).join('')}${[10,24,38,52,66,80,94,108,122,136,150,164].map(y=>`<circle cx="0" cy="${y}" r="4.5" fill="#000"/><circle cx="136" cy="${y}" r="4.5" fill="#000"/>`).join('')}</mask></defs><rect x="2" y="2" width="132" height="164" fill="#fffdf7" mask="url(#stperf)"/></svg><div class="sart"><div class="shd"><span>POSTAGE</span><em data-v></em></div><div class="sbox"></div><div class="sft"><b data-p></b></div></div></div></div><span class="spil" data-s></span></div>`,
   run(el) {
-    const card = el.querySelector('.smp'), place = el.querySelector('[data-p]'), val = el.querySelector('[data-v]'), pill = el.querySelector('[data-s]'), env = el.querySelector('.env');
+    // Make SVG mask ID unique per tile instance so card + modal never collide.
+    const uid = 'stp' + Math.random().toString(36).slice(2, 7);
+    const mask = el.querySelector('mask'), rect = el.querySelector('.perf > rect');
+    mask.id = uid; rect.setAttribute('mask', `url(#${uid})`);
+    const card = el.querySelector('.smp'), box = el.querySelector('.sbox'), place = el.querySelector('[data-p]'), val = el.querySelector('[data-v]'), pill = el.querySelector('[data-s]'), env = el.querySelector('.env');
     let last = -1, rx = 0, ry = 0;
-    const set = i => { const [name, cls, p, v] = SM[i]; card.className = 'smp ' + cls; place.textContent = p; val.textContent = v; pill.textContent = name; };
+    const set = i => {
+      const [name, cls, p, v] = SM[i];
+      card.className = 'smp ' + cls;
+      box.innerHTML = `<svg viewBox="0 0 112 122" preserveAspectRatio="xMidYMid slice">${SM_SCENES[i]}</svg>`;
+      place.textContent = p; val.textContent = v; pill.textContent = name;
+    };
     set(0);
     return (t, p) => {
-      const idx = still ? 0 : Math.floor((t / 2400) % SM.length);
+      const idx = still ? 0 : Math.floor((t / 2300) % SM.length);
       if (idx !== last) { last = idx; set(idx); }
-      const tx = p.on ? p.y * -7 : Math.sin(t / 2600) * 2 * (still ? 0 : 1);
-      const ty = p.on ? p.x * 9 : Math.cos(t / 3100) * 3 * (still ? 0 : 1);
+      const tx = p.on ? p.y * -9 : Math.sin(t / 2400) * 2.5 * (still ? 0 : 1);
+      const ty = p.on ? p.x * 11 : Math.cos(t / 2900) * 3.5 * (still ? 0 : 1);
       rx += (tx - rx) * 0.1; ry += (ty - ry) * 0.1;
       env.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg)`;
     };
@@ -436,19 +451,84 @@ A.kiln = {
   html: `<div class="kln"><div><h4>Explore</h4><div class="kc mv"><i style="--sw:#d4532b"></i><strong>Brand mark v3</strong><small>2 options</small></div><div class="kc"><i style="--sw:#4c6ef5"></i><strong>Poster grid</strong><small>Brief ready</small></div></div><div><h4>Design</h4><div class="kc nw"><i style="--sw:#d4532b"></i><strong>Brand mark v3</strong><small class="st-b">In review</small></div><div class="kc"><i style="--sw:#2b8a3e"></i><strong>Box dieline</strong><small>Packaging</small></div></div><div><h4>Shipped</h4><div class="kc"><i style="--sw:#f08c00"></i><strong>Type sheet</strong><small>Final PDF</small></div><div class="kc"><i style="--sw:#18181b"></i><strong>Icon pack</strong><small>48 glyphs</small></div></div></div>`
 };
 
-// Somewhere: Finder-style file thumbnails resting in a section on a canvas with rulers and guides.
+// Somewhere: spatial file board — a cursor drags a loose photo into a section with snapping ruler guides and a quick Find pulse.
 A.somewhere = {
-  html: `<div class="smw"><div class="rl t"></div><div class="rl l"></div><div class="gd v"></div><div class="gd h"></div><div class="sec"><span class="sttl">Client deck</span><div class="fls"><div class="fi"><div class="th im"><i></i></div><small>hero.png</small></div><div class="fi"><div class="th pd"><i></i><i></i><i></i></div><small>brief.pdf</small></div><div class="fi"><div class="th fd"></div><small>Assets</small></div></div></div></div>`,
+  html: `<div class="smw"><div class="rl t"><span>0</span><span>120</span><span>240</span><span>360</span></div><div class="rl l"><span>0</span><span>80</span><span>160</span></div><div class="gd v"></div><div class="gd h"></div><div class="sec"><span class="sttl">Client deck</span><div class="fls"><div class="fi slot"><div class="th ph"></div><small>hero.jpg</small></div><div class="fi"><div class="th pd"><i></i><i></i><i></i></div><small>brief.pdf</small></div><div class="fi"><div class="th fd"></div><small>Assets</small></div></div></div><div class="drg"><div class="th im"><i></i><b></b></div><small>hero.jpg</small></div><div class="fnd"><span>⌘F</span> <b>hero</b></div><span class="crd">x 296 · y 58</span><svg class="cur" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 3l14 10.5-6.2.8L9.6 20 5 3z" fill="#18181b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>`,
   run(el) {
-    const sec = el.querySelector('.sec'), gv = el.querySelector('.gd.v'), gh = el.querySelector('.gd.h');
-    let gx = 0, gy = 0;
+    const sec = el.querySelector('.sec'), slot = el.querySelector('.slot'), drg = el.querySelector('.drg');
+    const gv = el.querySelector('.gd.v'), gh = el.querySelector('.gd.h'), cur = el.querySelector('.cur');
+    const crd = el.querySelector('.crd'), fnd = el.querySelector('.fnd');
+    const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const lerp = (a, b, k) => a + (b - a) * k;
     return (t, p) => {
-      const tx = p.on ? p.x * 10 : still ? 0 : Math.sin(t / 3200) * 5;
-      const ty = p.on ? p.y * 7 : still ? 0 : Math.cos(t / 3900) * 3.5;
-      gx += (tx - gx) * 0.08; gy += (ty - gy) * 0.08;
-      sec.style.transform = `translate(${gx}px, ${gy}px)`;
-      gv.style.left = `${p.on ? Math.max(12, Math.min(88, (p.x + 1) * 50)) : 28}%`;
-      gh.style.top = `${p.on ? Math.max(16, Math.min(86, (p.y + 1) * 50)) : 26}%`;
+      const rw = el.offsetWidth || 360, rh = el.offsetHeight || 240;
+      const er = el.getBoundingClientRect(), ph = slot.querySelector('.th.ph'), sr = ph.getBoundingClientRect();
+      // Target position = exact center + size of the thumbnail slot inside Client deck
+      const tx = sr.width ? ((sr.left - er.left + sr.width * 0.5) / rw) * 100 : 28;
+      const ty = sr.height ? ((sr.top - er.top + sr.height * 0.5) / rh) * 100 : 58;
+      if (sr.width) drg.style.width = `${sr.width}px`;
+      // Starting position = loose file parked upper-right on the board
+      const sx = 82, sy = 28;
+      let cx, cy, lift = 0, showCur = 1, activeSec = 0, findOn = 0, inSlot = 0;
+
+      if (still) {
+        cx = tx; cy = ty; showCur = 0; inSlot = 1;
+      } else if (p.on) {
+        const px = Math.max(12, Math.min(90, (p.x + 1) * 50));
+        const py = Math.max(16, Math.min(88, (p.y + 1) * 50));
+        cx = tx; cy = ty; inSlot = 1; showCur = 0;
+        gv.style.left = `${px}%`; gh.style.top = `${py}%`;
+        crd.textContent = `x ${Math.round(px * 3.6)} · y ${Math.round(py * 2.4)}`;
+        drg.style.left = `${cx}%`; drg.style.top = `${cy}%`;
+        drg.style.transform = `translate(-50%,-50%) scale(1)`;
+        drg.classList.remove('lift', 'found'); drg.classList.add('in');
+        sec.classList.remove('on'); fnd.classList.remove('on'); slot.classList.remove('on');
+        cur.style.opacity = 0;
+        return;
+      } else {
+        const phase = (t % 6800) / 6800; // 6.8s calm narrative cycle
+        if (phase < 0.16) {
+          // Cursor approaches loose hero.jpg
+          const k = ease(phase / 0.16);
+          cx = sx; cy = sy;
+          cur.style.left = `${lerp(92, sx + 2, k)}%`;
+          cur.style.top = `${lerp(18, sy + 5, k)}%`;
+        } else if (phase < 0.46) {
+          // Grab and drag smoothly into Client deck
+          const k = ease((phase - 0.16) / 0.30);
+          cx = lerp(sx, tx, k);
+          cy = lerp(sy, ty, k) - Math.sin(k * Math.PI) * 6;
+          lift = 1; activeSec = k > 0.45 ? 1 : 0;
+          cur.style.left = `${cx + 2}%`;
+          cur.style.top = `${cy + 5}%`;
+        } else if (phase < 0.62) {
+          // Dropped & settled cleanly into slot
+          cx = tx; cy = ty; inSlot = 1; showCur = 0;
+        } else if (phase < 0.86) {
+          // Quick ⌘F Find pulse locating hero.jpg on the board
+          cx = tx; cy = ty; inSlot = 1; showCur = 0; findOn = 1;
+        } else {
+          // Gently reset back to loose spot for next loop
+          const k = ease((phase - 0.86) / 0.14);
+          cx = lerp(tx, sx, k);
+          cy = lerp(ty, sy, k);
+          showCur = 0;
+        }
+      }
+
+      drg.style.left = `${cx}%`;
+      drg.style.top = `${cy}%`;
+      drg.style.transform = `translate(-50%,-50%) scale(${lift ? 1.09 : 1}) rotate(${lift ? -3 : 0}deg)`;
+      drg.classList.toggle('lift', !!lift);
+      drg.classList.toggle('found', !!findOn);
+      drg.classList.toggle('in', !!inSlot);
+      sec.classList.toggle('on', !!activeSec);
+      slot.classList.toggle('on', !inSlot);
+      fnd.classList.toggle('on', !!findOn);
+      gv.style.left = `${cx}%`;
+      gh.style.top = `${cy}%`;
+      crd.textContent = `x ${Math.round(cx * 3.6)} · y ${Math.round(cy * 2.4)}`;
+      cur.style.opacity = showCur ? 1 : 0;
     };
   }
 };
